@@ -1,6 +1,6 @@
 {
   "name": "@ixo/impactxclient-sdk",
-  "version": "3.1.0",
+  "version": "3.2.0",
   "description": "One ixo client to rule them all, One ixo client to find, One ixo client to bring them all, and in impact bind them",
   "author": "Ixo <ixo>",
   "homepage": "https://github.com/ixofoundation/ixo-MultiClient-SDK#readme",
@@ -8,7 +8,10 @@
   "main": "main/index.js",
   "module": "module/index.js",
   "typings": "types/index.d.ts",
-  "sideEffects": false,
+  "sideEffects": [
+    "./module/codegen/helpers.js",
+    "./main/codegen/helpers.js"
+  ],
   "engines": {
     "node": ">=22"
   },
@@ -97,7 +100,7 @@
     "build:module": "cross-env MODULE=true babel src --out-dir module --delete-dir-on-start  --extensions \".tsx,.ts,.js\"",
     "build:ts": "tsc --project ./tsconfig.build.json",
     "build:docs": "typedoc src/index.ts --tsconfig tsconfig.build.json",
-    "build": "npm run build:module && npm run build:main && node scripts/postbuild.cjs",
+    "build": "node scripts/treeshake-namespaces.cjs --check && npm run build:module && npm run build:main && node scripts/postbuild.cjs",
     "build:prepare": "npm run build && npm run build:ts && npm run build:docs",
     "codegen": "cross-env NODE_ENV=development babel-node scripts/codegen.js",
     "prepare": "npm run build",

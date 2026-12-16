@@ -95,6 +95,30 @@ break (tsc will tell you) if telescope renames or moves generated files:
 
 ## 5. Automatic — no action needed (listed so nobody "fixes" them)
 
+- **Tree-shakable namespaces** (`scripts/treeshake-namespaces.cjs`, run by
+  `scripts/codegen.js` after telescope). Telescope writes every
+  `src/codegen/<root>/bundle.ts` (and ts-codegen writes `contracts.ts`) as
+  TypeScript `namespace` blocks of object spreads; babel turns them into IIFEs
+  that build every namespace object at load time, so ONE use of
+  `ixo.entity.v1beta1.X` kept the whole proto tree (~2.7 MB minified). The
+  script replaces each namespace with `export * as` / `export *` re-export
+  files (`codegen/ixo.ts`, `codegen/ixo/entity.ts`,
+  `codegen/ixo/entity/v1beta1.ts`, …; contracts under `codegen/contracts/`)
+  and rewrites the bundle file to `export * as ixo from "../ixo"`. The public
+  shape is unchanged (`node scripts/namespace-shape.cjs` proves it, see the
+  checklist); the leaf files are new granular entry points
+  (`@ixo/impactxclient-sdk/codegen/ixo/entity/v1beta1`). If two modules of one
+  leaf ever export the same name, the script adds an explicit
+  `export { name } from "<last module>"` so object-spread precedence is kept.
+  `yarn build` fails (`treeshake-namespaces.cjs --check`) while any bundle is
+  still a `namespace`. The hand-written `utils`, `customMessages` and
+  `customQueries` namespaces use the same pattern (`src/*/namespace.ts`).
+- **`sideEffects`**: every module is side-effect free except
+  `codegen/helpers.js`, which installs `long` into protobufjs (int64 fields
+  decode to `Long`). It is listed in `package.json#sideEffects` and in the
+  nested `module/` and `main/package.json` written by `scripts/postbuild.cjs`;
+  keep it listed if helpers.ts is regenerated.
+
 - Generated files import `protobufjs/minimal` as a namespace and use
   extensionless relative paths. Both are handled at build time by
   `scripts/babel-plugin-esm-extensions.cjs` (ESM build only): adds
@@ -109,7 +133,12 @@ break (tsc will tell you) if telescope renames or moves generated files:
 ## Verification checklist (run after re-applying)
 
 ```bash
+node scripts/namespace-shape.cjs dump module /tmp/shape-before.json   # BEFORE regenerating
 yarn build && yarn build:ts                 # both builds compile
+node scripts/namespace-shape.cjs dump module /tmp/shape-after.json
+node scripts/namespace-shape.cjs compare /tmp/shape-before.json /tmp/shape-after.json
+                                            # every namespace path and member unchanged
+                                            # (differences only where the protos changed)
 npx tsc -p tsconfig.json                    # 0 errors (src + tests)
 yarn lint                                   # 0 errors
 node scripts/golden-compat.cjs compare __tests__/fixtures/golden-compat-baseline.json

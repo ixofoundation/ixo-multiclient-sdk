@@ -1,1 +1,1 @@
-export declare const amino: {};
+export * as amino from "../amino";
