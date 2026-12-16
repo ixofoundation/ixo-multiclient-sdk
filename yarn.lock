@@ -2190,15 +2190,10 @@
     "@types/node" ">=13.7.0"
     long "^4.0.0"
 
-"@scure/base@2.2.0":
+"@scure/base@2.2.0", "@scure/base@^2.0.0":
   version "2.2.0"
   resolved "https://registry.yarnpkg.com/@scure/base/-/base-2.2.0.tgz#1311378ed247df6d58f8eb8941921965e97e5747"
   integrity sha512-b8XEupJibegiXV+tDUseI8oLQc8ei3d/4Jkb2RpbHh3MfE054ov3uIz2dhFkB3FI8iwYkEh0gGCApkrYggkPNg==
-
-"@scure/base@^2.0.0":
-  version "2.5.1"
-  resolved "https://registry.yarnpkg.com/@scure/base/-/base-2.5.1.tgz#95a5877043dd63544a3f66f28e85efb12d40db94"
-  integrity sha512-pi38Cjk4fPUzffos11L3gf7w5WQMcY1PUG96T7FNb7OOdUxpvJaKg/SCSU/O8xaDqoJdcfDj1w3bz75wYW6fqQ==
 
 "@scure/bip39@2.2.0":
   version "2.2.0"
