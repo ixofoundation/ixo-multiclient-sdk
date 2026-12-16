@@ -16,7 +16,7 @@ module.exports = {
     ],
   },
   transformIgnorePatterns: [
-    "<rootDir>/node_modules/(?!(@noble|@scure|readonly-date-esm)/)",
+    "<rootDir>/node_modules/(?!(@noble|@scure|readonly-date-esm)/|@cosmjs/[^/]+/node_modules/(@noble|@scure)/)",
   ],
   testTimeout: 44000000,
 };
