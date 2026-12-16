@@ -1,1 +1,1 @@
-export declare const gogoproto: {};
+export * as gogoproto from "../gogoproto";

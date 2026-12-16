@@ -1,12 +1,25 @@
 import { coinCodexBaseUrl, keplrCurrencies } from "./currency.constants";
 import { fetchTokenHistory, fetchTokenInfo } from "./currency.utils";
-import { QueryClient } from "../queries";
+import type { QueryClientImpl as IbcTransferQueryClientImpl } from "../codegen/ibc/applications/transfer/v1/query.rpc.Query";
 import {
   IbcTokenAsset,
   TokenAsset,
   TokenAssetHistory,
   TokenAssetInfo,
 } from "./currency.types";
+
+/**
+ * The part of a query client the IBC lookups below use. The SDK's
+ * `QueryClient` satisfies it, and so does a client composed of only the
+ * transfer query module (`createRpc` + its `QueryClientImpl`).
+ */
+export interface IbcTransferQueryClient {
+  ibc: {
+    applications: {
+      transfer: { v1: Pick<IbcTransferQueryClientImpl, "denomTrace"> };
+    };
+  };
+}
 
 export const findTokenFromDenom = (denom: string): TokenAsset | undefined => {
   if (!denom?.length) return;
@@ -26,11 +39,11 @@ export const findTokenFromDenom = (denom: string): TokenAsset | undefined => {
   return possibleToken;
 };
 
-export const findIbcTokenFromHash = (() => {
+export const findIbcTokenFromHash = /*#__PURE__*/ (() => {
   const cache: { [hash: string]: IbcTokenAsset } = {};
 
   return async (
-    queryClient: QueryClient,
+    queryClient: IbcTransferQueryClient,
     ibcHash: string
   ): Promise<IbcTokenAsset | undefined> => {
     if (!queryClient) throw new Error("Invalid query client");
@@ -51,7 +64,7 @@ export const findIbcTokenFromHash = (() => {
 })();
 
 export const findIbcTokensFromHashes = async (
-  queryClient: QueryClient,
+  queryClient: IbcTransferQueryClient,
   ibcHashes: string[]
 ): Promise<Array<IbcTokenAsset | undefined>> => {
   if (!queryClient) throw new Error("Invalid query client");
@@ -105,7 +118,7 @@ export const findIbcTokensFromHashes = async (
 //   }, {});
 // };
 
-export const findTokenInfoFromDenom = (() => {
+export const findTokenInfoFromDenom = /*#__PURE__*/ (() => {
   const cache: { [denom: string]: TokenAssetInfo } = {};
 
   return async (
@@ -160,7 +173,7 @@ export const findTokensInfoFromDenoms = async (
   return results;
 };
 
-export const findTokenHistoryFromDenom = (() => {
+export const findTokenHistoryFromDenom = /*#__PURE__*/ (() => {
   const cache: { [denom: string]: TokenAssetHistory } = {};
 
   return async (

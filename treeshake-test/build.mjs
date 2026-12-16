@@ -95,6 +95,18 @@ for (const entry of entries) {
   }
 }
 
+// machine-readable results, for before/after comparisons (compare.mjs)
+writeFileSync(
+  path.join(outDir, "esbuild-results.json"),
+  JSON.stringify(
+    results.map(({ entry, profile, minified, gz, sdkModuleCount, error }) => ({
+      entry, profile, minified, gz, sdkModuleCount, error,
+    })),
+    null,
+    2
+  )
+);
+
 // ---- report ----
 console.log("\n=== esbuild bundle sizes (minified / gzip) ===\n");
 console.log("entry".padEnd(28) + "profile".padEnd(9) + "minified".padStart(10) + "gzip".padStart(10) + "  SDK files in bundle");

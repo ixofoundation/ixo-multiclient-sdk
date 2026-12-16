@@ -44,9 +44,8 @@ jspm_packages
 # Lib
 lib
 
-# npm package lock
+# npm package lock (yarn.lock is committed: CI builds with `yarn install --frozen-lockfile`)
 package-lock.json
-yarn.lock
 
 # others
 .DS_Store

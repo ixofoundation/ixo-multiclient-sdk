@@ -1,5 +1,6 @@
 import { toHex } from "@cosmjs/encoding";
-import { ixo } from "../codegen";
+import { Verification } from "../codegen/ixo/iid/v1beta1/tx";
+import { Context, VerificationMethod } from "../codegen/ixo/iid/v1beta1/types";
 import base58 from "bs58";
 
 export type KeyTypes = "ed" | "secp";
@@ -16,7 +17,7 @@ export const createVerificationMethod = (
 ) => {
   const pubkeyBase58 = base58.encode(pubkey);
 
-  return ixo.iid.v1beta1.VerificationMethod.fromPartial({
+  return VerificationMethod.fromPartial({
     id: did + "#" + pubkeyBase58,
     type:
       type === "ed"
@@ -49,9 +50,9 @@ export const createIidVerificationMethods = ({
   const pubkeyBase58 = base58.encode(pubkey);
 
   return [
-    ixo.iid.v1beta1.Verification.fromPartial({
+    Verification.fromPartial({
       relationships: ["authentication"],
-      method: ixo.iid.v1beta1.VerificationMethod.fromPartial({
+      method: VerificationMethod.fromPartial({
         id: did,
         type:
           type === "ed"
@@ -61,9 +62,9 @@ export const createIidVerificationMethods = ({
         controller: controller,
       }),
     }),
-    ixo.iid.v1beta1.Verification.fromPartial({
+    Verification.fromPartial({
       relationships: ["authentication"],
-      method: ixo.iid.v1beta1.VerificationMethod.fromPartial({
+      method: VerificationMethod.fromPartial({
         id: did + "#" + pubkeyHex,
         type:
           type === "ed"
@@ -73,9 +74,9 @@ export const createIidVerificationMethods = ({
         controller: controller,
       }),
     }),
-    ixo.iid.v1beta1.Verification.fromPartial({
+    Verification.fromPartial({
       relationships: ["authentication"],
-      method: ixo.iid.v1beta1.VerificationMethod.fromPartial({
+      method: VerificationMethod.fromPartial({
         id: did + "#" + pubkeyBase58,
         type:
           type === "ed"
@@ -85,9 +86,9 @@ export const createIidVerificationMethods = ({
         controller: controller,
       }),
     }),
-    ixo.iid.v1beta1.Verification.fromPartial({
+    Verification.fromPartial({
       relationships: ["authentication"],
-      method: ixo.iid.v1beta1.VerificationMethod.fromPartial({
+      method: VerificationMethod.fromPartial({
         id: did + "#" + address,
         type: "CosmosAccountAddress",
         blockchainAccountID: address,
@@ -100,14 +101,14 @@ export const createIidVerificationMethods = ({
 export const createAgentIidContext = (
   contexts?: [{ key: string; val: string }]
 ) => [
-  ixo.iid.v1beta1.Context.fromPartial({
+  Context.fromPartial({
     key: "ixo",
     val: "https://w3id.org/ixo/context/v1",
     // val: "https://w3id.org/ixo/ns/context/v1",
   }),
   ...(contexts
     ? contexts.map(({ key, val }) =>
-        ixo.iid.v1beta1.Context.fromPartial({
+        Context.fromPartial({
           key,
           val,
         })

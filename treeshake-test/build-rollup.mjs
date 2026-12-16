@@ -1,21 +1,23 @@
 /**
- * Second opinion with Rollup (what many libraries/apps use directly).
- * Bundles the three most diagnostic entries twice:
- *   - default:        respects the SDK's package.json (no sideEffects field)
- *   - forced-pure:    pretends every module is side-effect-free
- *                     (simulates adding "sideEffects": false to the SDK)
+ * Second opinion with Rollup (what Vite production builds use).
+ * Bundles every entry in ./entries, then minifies the output with esbuild so
+ * the numbers are comparable with build.mjs (min / gzip):
+ *   - default:        respects the SDK's package.json `sideEffects`
+ *   - forced-pure:    pretends every module is side-effect-free (upper bound
+ *                     of what tree shaking could reach)
  */
 import { rollup } from "rollup";
 import { nodeResolve } from "@rollup/plugin-node-resolve";
 import commonjs from "@rollup/plugin-commonjs";
 import json from "@rollup/plugin-json";
 import { gzipSync } from "node:zlib";
+import { readdirSync, mkdirSync, writeFileSync } from "node:fs";
+import { transform } from "esbuild";
 
-const entries = [
-  "entries/01-tiny-util.ts",
-  "entries/02-single-msg-root.ts",
-  "entries/03-single-msg-deep.ts",
-];
+const entries = readdirSync(new URL("./entries/", import.meta.url))
+  .filter((f) => f.endsWith(".ts") && f !== "00-baseline.ts")
+  .sort()
+  .map((f) => `entries/${f}`);
 
 const kb = (n) => (n / 1024).toFixed(1).padStart(8) + " KB";
 
@@ -40,18 +42,28 @@ async function bundleOnce(entry, moduleSideEffects) {
     ],
   });
   const { output } = await bundle.generate({ format: "esm", compact: true });
-  const code = output[0].code;
-  return { raw: code.length, gz: gzipSync(code).length };
+  const { code } = await transform(output[0].code, { minify: true, format: "esm", target: "es2022" });
+  return { raw: Buffer.byteLength(code), gz: gzipSync(code).length };
 }
 
-console.log("\n=== rollup (unminified ESM / gzip) ===\n");
-console.log("entry".padEnd(32) + "default".padStart(22) + "sideEffects:false".padStart(26));
-for (const entry of entries) {
-  const def = await bundleOnce(entry, true);
-  const pure = await bundleOnce(entry, false);
-  console.log(
-    entry.padEnd(32) +
-      `${kb(def.raw)} /${kb(def.gz)}`.padStart(22) +
-      `${kb(pure.raw)} /${kb(pure.gz)}`.padStart(26)
-  );
+async function safeBundle(entry, moduleSideEffects) {
+  try {
+    return await bundleOnce(entry, moduleSideEffects);
+  } catch (err) {
+    return { error: String(err.message || err).split("\n")[0] };
+  }
 }
+
+const fmt = (r) => (r.error ? `ERROR: ${r.error.slice(0, 40)}` : `${kb(r.raw)} /${kb(r.gz)}`);
+const results = [];
+console.log("\n=== rollup + esbuild minify (minified / gzip) ===\n");
+console.log("entry".padEnd(40) + "default".padStart(22) + "forced-pure".padStart(26));
+for (const entry of entries) {
+  // "default" = moduleSideEffects true, except where package.json sideEffects says otherwise
+  const def = await safeBundle(entry, true);
+  const pure = await safeBundle(entry, false);
+  results.push({ entry: entry.replace("entries/", ""), default: def, forcedPure: pure });
+  console.log(entry.padEnd(40) + fmt(def).padStart(22) + fmt(pure).padStart(26));
+}
+mkdirSync(new URL("./dist/", import.meta.url), { recursive: true });
+writeFileSync(new URL("./dist/rollup-results.json", import.meta.url), JSON.stringify(results, null, 2));

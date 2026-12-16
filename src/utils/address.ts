@@ -1,4 +1,7 @@
-import { pubkeyToRawAddress } from "@cosmjs/tendermint-rpc";
+import {
+  rawEd25519PubkeyToRawAddress,
+  rawSecp256k1PubkeyToRawAddress,
+} from "@cosmjs/amino";
 import { toBech32 } from "@cosmjs/encoding";
 import base58 from "bs58";
 import { extractPubkeyFromDid } from "./did";
@@ -18,6 +21,21 @@ export const pubKeyToAddress = (
   const parsedPubKey =
     typeof pubKey === "string" ? base58.decode(pubKey) : pubKey;
   return toBech32(prefix, pubkeyToRawAddress(type, parsedPubKey));
+};
+
+// Same as @cosmjs/tendermint-rpc's pubkeyToRawAddress, without loading the RPC client package.
+const pubkeyToRawAddress = (
+  type: "ed25519" | "secp256k1",
+  data: Uint8Array
+): Uint8Array => {
+  switch (type) {
+    case "ed25519":
+      return rawEd25519PubkeyToRawAddress(data);
+    case "secp256k1":
+      return rawSecp256k1PubkeyToRawAddress(data);
+    default:
+      throw new Error(`Pubkey type ${type} not supported`);
+  }
 };
 
 /**
