@@ -1,19 +1,3 @@
-import * as _1 from "./currency";
-import * as _2 from "./cellnode";
-import * as _3 from "./contract";
-import * as _4 from "./comet";
-
-export namespace customQueries {
-  export const currency = {
-    ..._1,
-  };
-  export const cellnode = {
-    ..._2,
-  };
-  export const contract = {
-    ..._3,
-  };
-  export const comet = {
-    ..._4,
-  };
-}
+// `customQueries.x.y` keeps working; every member is an ESM namespace re-export so
+// bundlers can drop the members a consumer does not use. See ./namespace.ts.
+export * as customQueries from "./namespace";

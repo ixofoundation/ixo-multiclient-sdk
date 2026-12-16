@@ -26,6 +26,7 @@ The IXO Impacts Client SDK `@ixo/impactxclient-sdk` is a type-safe TypeScript SD
     * [Prerequisites](./#prerequisites)
     * [Installation](./#installation)
   * [Import Strategies & Bundle Size](./#import-strategies--bundle-size)
+    * [Tree-shaking in 3.2](./#tree-shaking-in-32)
   * [Usage](./#usage)
     * [Utility Functions](./#utility-functions)
     * [RPC Client](./#rpc-client)
@@ -70,7 +71,7 @@ The IXO Impacts Client SDK `@ixo/impactxclient-sdk` is a type-safe TypeScript SD
 * Support for smart contracts
 * Integrates interchain communications
 * Supports multiple Cosmos chains
-* Dual ESM + CommonJS build with `"sideEffects": false` for [tree-shakeable, small frontend/Worker bundles](./#import-strategies--bundle-size)
+* Dual ESM + CommonJS build with tree-shakable namespaces for [small frontend/Worker bundles](./#import-strategies--bundle-size)
 * First-class Cloudflare Workers support (atomic sequence management via a Durable Object)
 
 ### API
@@ -111,7 +112,7 @@ The package ships three artifacts, selected automatically by your toolchain via 
 | **CJS**   | `main/`   | `require()`, Jest, older Node tooling                              |
 | **Types** | `types/`  | TypeScript                                                         |
 
-`"sideEffects": false` is declared, so bundlers tree-shake unused modules. See [Import Strategies & Bundle Size](./#import-strategies--bundle-size) for how to keep bundles small.
+Only `codegen/helpers.js` is declared as having side effects (it makes int64 fields decode to `Long`), so bundlers tree-shake every other unused module. See [Import Strategies & Bundle Size](./#import-strategies--bundle-size) for how to keep bundles small.
 
 ### Import Strategies & Bundle Size
 
@@ -147,17 +148,27 @@ const balance = await bank.balance({ address, denom: "uixo" });
 
 Available subpaths (all typed): `@ixo/impactxclient-sdk/codegen/**`, `/utils`, `/queries`, `/messages`, `/custom_queries`, `/stargate_client`, `/cloudflare`.
 
-#### 2. Namespace imports — convenient, medium/large
+#### 2. Namespace imports — convenient; small under rollup/webpack, large under esbuild/Turbopack
 
-The documented `ixo.` / `cosmos.` / `cosmwasm.` / `ibc.` namespaces are runtime objects that aggregate an entire proto tree, so touching one pulls in that whole tree. Fine for Node backends; heavy for browsers.
+Since 3.2.0 the `ixo.` / `cosmos.` / `cosmwasm.` / `ibc.` / `utils.` / `customMessages.` / `customQueries.` / `contracts.` namespaces are ES re-export chains (see [Tree-shaking in 3.2](./#tree-shaking-in-32)). Rollup and webpack keep only the members you use. esbuild (Wrangler, Vite dev) and Turbopack keep the whole namespace object you touch.
 
 ```ts
-// convenient, but ~2,667 KB / 402 KB gzip because `ixo` aggregates all ixo modules
+// rollup / webpack: ~47 KB / 14 KB gzip; esbuild / Turbopack: ~2,732 KB / 415 KB gzip
 import { ixo } from "@ixo/impactxclient-sdk";
 const msg = ixo.iid.v1beta1.MsgCreateIidDocument.fromPartial({ id: did });
 ```
 
-Prefer strategy 1 in hot frontend/Worker paths; use namespaces freely in scripts and backends where bundle size is irrelevant.
+Prefer strategy 1 in hot frontend/Worker paths, especially with esbuild or Turbopack. Use namespaces freely in scripts and backends, where bundle size does not matter.
+
+#### Tree-shaking in 3.2
+
+3.2.0 is a drop-in update for 3.1.0: **you do not need to change any imports**. The namespaces have the same members, and the codecs, clients and types are unchanged. This was checked member by member in CJS, ESM and types, and on a chain.
+
+- **What changed:** the namespaces are now built from `export * as` re-exports instead of TypeScript `namespace` blocks. Rollup and webpack therefore drop the parts you do not use: one message through `ixo.` went from 2,074 KB to 47 KB minified.
+- **Optional smaller paths:** each namespace level is also a typed import path, e.g. `@ixo/impactxclient-sdk/codegen/ixo/iid/v1beta1`. You can also import the defining module, e.g. `…/codegen/ixo/iid/v1beta1/tx`. These paths are small under every bundler.
+- **One behaviour change:** the namespace objects are read-only ES module namespaces. Assigning to a member, `Object.defineProperty`, or `jest.spyOn(ixo.x.v1beta1, "MsgY")` now throws. Spy on the codec instead (`jest.spyOn(MsgY, "encode")`). In ESM they also have a `null` prototype, so use `Object.hasOwn(ns, k)`, not `ns.hasOwnProperty(k)`.
+
+Details, the int64 side-effect rule and how codegen keeps this working: [TREE\_SHAKING.md](TREE_SHAKING.md).
 
 #### 3. Full clients — largest, unavoidable when you need everything
 

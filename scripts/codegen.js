@@ -2,6 +2,7 @@
 import { join } from 'path';
 import telescope from '@osmonauts/telescope';
 import { sync as rimraf } from 'rimraf';
+import { execFileSync } from 'child_process';
 
 const protoDirs = [join(__dirname, '/../proto')];
 const outPath = join(__dirname, '../src/codegen');
@@ -172,6 +173,9 @@ telescope({
   }
 })
   .then(() => {
+    // rewrite the namespace bundles into tree-shakable ESM re-exports
+    // (see scripts/treeshake-namespaces.cjs and CODEGEN_PATCHES.md §6)
+    execFileSync(process.execPath, [join(__dirname, 'treeshake-namespaces.cjs')], { stdio: 'inherit' });
     console.log('✨ all done!');
     console.log("IMPORTANT: add '// @ts-nocheck' to the top of Cw721Base.client.ts file to prevent type conflicts");
   })

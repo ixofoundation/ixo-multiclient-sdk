@@ -34,28 +34,7 @@ import * as _ixo_mint_v1beta1_query_rpc_Query from "../codegen/ixo/mint/v1beta1/
 import * as _ixo_names_v1beta1_query_rpc_Query from "../codegen/ixo/names/v1beta1/query.rpc.Query";
 import * as _ixo_smartaccount_v1beta1_query_rpc_Query from "../codegen/ixo/smartaccount/v1beta1/query.rpc.Query";
 import * as _ixo_token_v1beta1_query_rpc_Query from "../codegen/ixo/token/v1beta1/query.rpc.Query";
-import type { ProtobufRpcClient } from "@cosmjs/stargate";
-/**
- * Creates a ProtobufRpcClient for the given RPC endpoint.
- *
- * Implemented directly on @cosmjs/tendermint-rpc, mirroring the behavior of
- * @cosmjs/stargate's QueryClient.queryAbci + createProtobufRpcClient (same
- * abci_query call, same error messages) without importing its CJS barrel,
- * which would pull all of cosmjs-types into the bundle.
- *
- * Use this to compose a minimal query client from the granular subpaths when
- * you only need a few modules (much smaller bundles than createQueryClient):
- *
- * ```ts
- * import { createRpc } from "@ixo/impactxclient-sdk/queries";
- * import { QueryClientImpl } from "@ixo/impactxclient-sdk/codegen/ixo/iid/v1beta1/query.rpc.Query";
- *
- * const rpc = await createRpc(RPC_URL);
- * const iid = new QueryClientImpl(rpc);
- * const doc = await iid.iidDocument({ id });
- * ```
- */
-export declare const createRpc: (rpcEndpoint: string) => Promise<ProtobufRpcClient>;
+export { createRpc } from "./rpc";
 /**
  * Creates a new QueryClient with all the modules and custom queries
  */
